@@ -861,12 +861,20 @@ function getTimestamp(
             if (fixedOffset !== undefined) {
                 const utcOffset = date.getTimezoneOffset() * 60 * 1000;
                 fallbackTs -= utcOffset + fixedOffset * 60 * 1000;
+            } else if (
+                !/(?:\b(?:GMT|UTC|[ECMP][SD]T)\b|Z\s*$|[+-]\d{2}:?\d{2}\s*$|:\d{2}\s*[+-]\d{1,2}\s*$)/i.test(
+                    input.replace(/\([^)]*\)/g, ''),
+                )
+            ) {
+                // Parse wall-clock components without applying the system zone's DST rules.
+                const localTs = new Date(`${input} UTC`).valueOf();
+                [fallbackTs] = fixOffset(localTs, timeZoneOffset(timezone, Date.now()), timezone);
             }
             return getTimestamp(fallbackTs, timezone, locale, format, fixedOffset);
         }
         [ts] = getTimestampFromObject(
             dateObject,
-            typeof timezoneOrOffset === 'string' ? timezoneOrOffset : 'system',
+            typeof timezoneOrOffset === 'string' ? timezoneOrOffset : timezone,
             typeof timezoneOrOffset === 'number' ? timezoneOrOffset : fixedOffset,
         );
         if (
@@ -877,11 +885,15 @@ function getTimestamp(
             ts -= fixedOffset * 60 * 1000;
         }
     } else if (fixedOffset === undefined) {
-        const localDate = format
-            ? dayjs(input, format, locale, STRICT)
-            : dayjs(input, undefined, locale);
-
-        ts = localDate.valueOf();
+        const hasOffsetOrTimestamp = /[ZXx]/.test(format.replace(/\[[^\]]*]/g, ''));
+        if (!format || hasOffsetOrTimestamp) {
+            ts = format
+                ? dayjs(input, format, locale, STRICT).valueOf()
+                : dayjs(input, undefined, locale).valueOf();
+        } else {
+            const localTs = dayjs.utc(input, format, locale, STRICT).valueOf();
+            [ts] = fixOffset(localTs, timeZoneOffset(timezone, Date.now()), timezone);
+        }
     } else {
         ts = dayjs.utc(input, format, STRICT).valueOf();
         ts -= fixedOffset * 60 * 1000;

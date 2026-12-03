@@ -119,11 +119,7 @@ describe('DateTime', () => {
 
         it('input without timezone', () => {
             const date = dateTime({input: MOCKED_DATE, timeZone: 'Europe/Amsterdam'});
-            const amsterdamOffset = 120;
-
-            expect(date.format()).toBe(
-                dateTime({input: MOCKED_DATE, timeZone: 'UTC'}).utcOffset(amsterdamOffset).format(),
-            );
+            expect(date.format()).toBe('2021-08-07T12:10:00+02:00');
         });
 
         it('change timeZone', () => {
@@ -167,16 +163,19 @@ describe('DateTime', () => {
             expect(date.toString()).toBe('Sat, 01 Jan 2000 00:00:00 GMT');
 
             expect(dateTime({input: '2000-01-01T00:00:00', timeZone: 'UTC'}).toISOString()).toBe(
-                dateTime({input: '2000-01-01T00:00:00', timeZone: 'Europe/Moscow'}).toISOString(),
+                '2000-01-01T00:00:00.000Z',
             );
+            expect(
+                dateTime({input: '2000-01-01T00:00:00', timeZone: 'Europe/Moscow'}).toISOString(),
+            ).toBe('1999-12-31T21:00:00.000Z');
 
             date = dateTime({input: '2023-11-06T00:00:00', timeZone: 'UTC'});
             expect(date.format('z Z')).toBe('UTC +00:00');
             expect(date.add({day: 1}).format('z Z')).toBe('UTC +00:00');
             expect(date.utcOffset(60).format('z Z')).toBe('UTC +01:00');
 
-            const nativeDate = new Date('2023-11-06T00:00:00');
-            nativeDate.setDate(7);
+            const nativeDate = new Date('2023-11-06T00:00:00Z');
+            nativeDate.setUTCDate(7);
             expect(date.add({day: 1}).toISOString()).toBe(nativeDate.toISOString());
             expect(date.add({day: 1}).toString()).toBe(nativeDate.toUTCString());
 

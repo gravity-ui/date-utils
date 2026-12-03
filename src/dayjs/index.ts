@@ -16,3 +16,13 @@ export default dayjs;
 
 export type {ConfigTypeMap, ConfigType} from 'dayjs';
 export type {customParseFormat, utc, updateLocale};
+
+declare module 'dayjs' {
+    // The UTC plugin omits the locale-aware customParseFormat overload from its types.
+    export function utc(
+        input: dayjs.ConfigType,
+        format: string,
+        locale: string,
+        strict?: boolean,
+    ): dayjs.Dayjs;
+}
